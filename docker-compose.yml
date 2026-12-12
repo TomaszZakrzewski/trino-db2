@@ -1,0 +1,61 @@
+# Cube Core -> Trino 484 (with this Db2 connector) -> IBM Db2
+#
+# Db2 is not part of this stack: point DB2_HOST in .env at an existing Db2
+# (host.docker.internal reaches a Db2 container that publishes port 50000 on this machine).
+#
+#   cp .env.example .env      # then set the Db2 connection values
+#   docker compose up -d --build
+#
+# Cube playground: http://localhost:4000   Trino UI: http://localhost:8080
+
+name: trino-db2-cube
+
+services:
+  trino:
+    build:
+      context: .
+      args:
+        BASE: trinodb/trino:484
+    image: trino-db2:484
+    ports:
+      - "8080:8080"
+    environment:
+      DB2_HOST: ${DB2_HOST:?set DB2_HOST in .env}
+      DB2_PORT: ${DB2_PORT:-50000}
+      DB2_DATABASE: ${DB2_DATABASE:?set DB2_DATABASE in .env}
+      DB2_USER: ${DB2_USER:?set DB2_USER in .env}
+      DB2_PASSWORD: ${DB2_PASSWORD:?set DB2_PASSWORD in .env}
+    volumes:
+      - ./docker/trino/catalog/db2.properties:/etc/trino/catalog/db2.properties:ro
+    extra_hosts:
+      # reach a Db2 running on the Docker host
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/v1/info"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  cube:
+    image: cubejs/cube:v1.8.39
+    ports:
+      - "4000:4000"   # REST/GraphQL API and dev playground
+      - "15432:15432" # SQL API (Postgres protocol)
+    environment:
+      CUBEJS_DB_TYPE: trino
+      CUBEJS_DB_HOST: trino
+      CUBEJS_DB_PORT: 8080
+      CUBEJS_DB_USER: cube
+      CUBEJS_DB_PRESTO_CATALOG: db2
+      CUBEJS_DB_SCHEMA: ${CUBE_SCHEMA:-db2inst1}
+      CUBEJS_DEV_MODE: "true"
+      CUBEJS_API_SECRET: ${CUBEJS_API_SECRET:?set CUBEJS_API_SECRET in .env}
+      CUBEJS_PG_SQL_PORT: 15432
+      CUBEJS_SQL_USER: cube
+      CUBEJS_SQL_PASSWORD: ${CUBEJS_API_SECRET}
+    volumes:
+      - ./docker/cube/model:/cube/conf/model
+    depends_on:
+      trino:
+        condition: service_healthy

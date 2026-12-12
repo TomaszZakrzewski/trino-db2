@@ -1,0 +1,85 @@
+cubes:
+  - name: employee
+    # Change DB2INST1 if you created the SAMPLE database under another user/schema
+    sql_table: DB2INST1.EMPLOYEE
+
+    joins:
+      - name: employee_photo
+        sql: "{CUBE}.EMPNO = {employee_photo}.EMPNO"
+        relationship: one_to_one
+
+    dimensions:
+      - name: empno
+        sql: EMPNO
+        type: string
+        primary_key: true
+        public: true
+
+      - name: first_name
+        sql: FIRSTNME
+        type: string
+
+      - name: middle_initial
+        sql: MIDINIT
+        type: string
+
+      - name: last_name
+        sql: LASTNAME
+        type: string
+
+      - name: full_name
+        sql: "TRIM({CUBE}.FIRSTNME) || ' ' || TRIM({CUBE}.LASTNAME)"
+        type: string
+
+      - name: work_dept
+        sql: WORKDEPT
+        type: string
+
+      - name: phone_no
+        sql: PHONENO
+        type: string
+
+      - name: job
+        sql: TRIM({CUBE}.JOB)
+        type: string
+
+      - name: education_level
+        sql: EDLEVEL
+        type: number
+
+      - name: sex
+        sql: SEX
+        type: string
+
+      - name: hire_date
+        # Cube sends SQL to Trino, so use Trino syntax (Db2's TIMESTAMP() function doesn't exist there)
+        sql: "CAST({CUBE}.HIREDATE AS TIMESTAMP)"
+        type: time
+
+      - name: birth_date
+        sql: "CAST({CUBE}.BIRTHDATE AS TIMESTAMP)"
+        type: time
+
+      - name: salary
+        sql: SALARY
+        type: number
+
+    measures:
+      - name: count
+        type: count
+
+      - name: total_salary
+        sql: SALARY
+        type: sum
+
+      - name: avg_salary
+        sql: SALARY
+        type: avg
+
+      - name: total_bonus
+        sql: BONUS
+        type: sum
+
+      - name: total_commission
+        sql: COMM
+        type: sum

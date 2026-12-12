@@ -5,7 +5,13 @@
 
 ## Build
 
+Trino 484 needs JDK 25 and Maven 3.9 or later.
+
     mvn clean install
+
+Without a local JDK, build in a container instead (PowerShell or bash):
+
+    docker run --rm -v "${PWD}:/src" -v trino-db2-m2:/root/.m2 -w /src maven:3.9-eclipse-temurin-25 mvn -B clean install
 
 ## Release
 First update the `main` branch of this repo via PR process. Then, go to https://github.com/IBM/trino-db2/releases to draft your release. Configure the release to create a new branch named after the Trino version (e.g. 372). Before publishing the release, build the plugin locally with `mvn clean install`, and upload the resulting archive `target/trino-db2-[version].zip` to the release binaries. Then, you may click "publish release".

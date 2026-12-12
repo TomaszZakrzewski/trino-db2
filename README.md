@@ -2,14 +2,21 @@
 
 This is a plugin for [Trino](https://trino.io/) that allow you to use IBM Db2 Jdbc Connection
 
+The plugin version matches the Trino version it is built against (currently `484`). Install it only on a Trino server of the same version.
+
 Notice that it requires the connected database to be Db2 10 or Db2 LUW 9.7+ or greater versions to meet the precision need of the timestamp data type.
 
 See [DEVELOPMENT](DEVELOPMENT.md) for information on development process.
 
-**Limitation**
+**Limitations**
 
-It supports read/write Timestamp data type up to precision `9` while
-higher precision will not be preserved. 
+* It supports read/write Timestamp data type up to precision `9` while
+higher precision will not be preserved. Db2 `TIMESTAMP(10)`–`TIMESTAMP(12)` columns are read as `timestamp(9)`.
+* `CLOB`/`NCLOB` columns are read as `varchar` and `BLOB` columns as `varbinary`. Filters on them are evaluated by Trino, not pushed down to Db2.
+* `varchar` columns longer than `db2.varchar-max-length` are created as `CLOB`, and `varbinary` columns as `BLOB(1G)`.
+* `XML` columns are not supported.
+* `DROP SCHEMA ... CASCADE` is not supported; drop the tables first.
+* Renaming a table into a different schema is not supported.
 
 ## Connection Configuration
 
@@ -38,6 +45,26 @@ See the official document of Db2 JDBC details from the article [Connecting progr
 |`db2.iam-api-key` | API Key of IBM Cloud IAM. Use this when choosing IAM authentication instead of user/password |
 
 **Notice**: you may need to customize value of `db2.varchar-max-length` to `32592` when using Db2 warehouse.
+
+## Pass-through queries
+
+The `query` table function sends a query to Db2 as written and returns its result as a table:
+
+```sql
+SELECT * FROM TABLE(
+  db2.system.query(
+    query => 'SELECT TABSCHEMA, TABNAME FROM SYSCAT.TABLES FETCH FIRST 10 ROWS ONLY'));
+```
+
+## Cube + Trino + Db2 with Docker Compose
+
+[docker-compose.yml](docker-compose.yml) runs [Cube Core](https://cube.dev/) on top of Trino 484 with this connector. Db2 is not part of the stack: it connects to an existing Db2.
+
+1. Copy `.env.example` to `.env` and set the Db2 connection (`DB2_HOST`, `DB2_PORT`, `DB2_DATABASE`, `DB2_USER`, `DB2_PASSWORD`) and `CUBEJS_API_SECRET`. For a Db2 container that publishes port 50000 on the same machine, keep `DB2_HOST=host.docker.internal`.
+2. Run `docker compose up -d --build`. The Trino image builds the plugin from source.
+3. Open the Cube playground at http://localhost:4000 and the Trino UI at http://localhost:8080.
+
+The Trino catalog is [docker/trino/catalog/db2.properties](docker/trino/catalog/db2.properties) and takes its values from `.env`. Example cubes over the Db2 `SAMPLE` database are in [docker/cube/model/cubes](docker/cube/model/cubes). Cube's SQL API (Postgres protocol) listens on port `15432`, with user `cube` and `CUBEJS_API_SECRET` as the password.
 
 ## _Extra credentials_ Support
 
