@@ -56,6 +56,16 @@ SELECT * FROM TABLE(
     query => 'SELECT TABSCHEMA, TABNAME FROM SYSCAT.TABLES FETCH FIRST 10 ROWS ONLY'));
 ```
 
+## Cube + Trino + Db2 with Docker Compose
+
+[docker-compose.yml](docker-compose.yml) runs [Cube Core](https://cube.dev/) on top of Trino 484 with this connector. Db2 is not part of the stack: it connects to an existing Db2.
+
+1. Copy `.env.example` to `.env` and set the Db2 connection (`DB2_HOST`, `DB2_PORT`, `DB2_DATABASE`, `DB2_USER`, `DB2_PASSWORD`) and `CUBEJS_API_SECRET`. For a Db2 container that publishes port 50000 on the same machine, keep `DB2_HOST=host.docker.internal`.
+2. Run `docker compose up -d --build`. The Trino image builds the plugin from source.
+3. Open the Cube playground at http://localhost:4000 and the Trino UI at http://localhost:8080.
+
+The Trino catalog is [docker/trino/catalog/db2.properties](docker/trino/catalog/db2.properties) and takes its values from `.env`. Example cubes over the Db2 `SAMPLE` database are in [docker/cube/model/cubes](docker/cube/model/cubes). Cube's SQL API (Postgres protocol) listens on port `15432`, with user `cube` and `CUBEJS_API_SECRET` as the password.
+
 ## _Extra credentials_ Support
 
 Since release `324`, it starts to support the idea of _extra credentials_ where it allows trino client user to provide Db2 username and password as extra credentials that are passed directly to the backend Db2 server when running a query.

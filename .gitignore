@@ -8,3 +8,5 @@ target/
 .idea/
 *.iml
 .checkstyle
+# local secrets for docker compose
+.env

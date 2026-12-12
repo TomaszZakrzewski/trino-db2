@@ -1,0 +1,59 @@
+# Example cube over the Db2 SAMPLE database, queried through Trino catalog "db2"
+cubes:
+  - name: employee
+    sql_table: db2.db2inst1.employee
+
+    joins:
+      - name: department
+        relationship: many_to_one
+        sql: "{CUBE}.workdept = {department}.deptno"
+
+    dimensions:
+      - name: empno
+        sql: empno
+        type: string
+        primary_key: true
+        public: true
+
+      - name: full_name
+        sql: "trim({CUBE}.firstnme) || ' ' || trim({CUBE}.lastname)"
+        type: string
+
+      - name: job
+        sql: trim(job)
+        type: string
+
+      - name: sex
+        sql: sex
+        type: string
+
+      - name: edlevel
+        sql: edlevel
+        type: number
+
+      - name: hiredate
+        sql: hiredate
+        type: time
+
+      - name: birthdate
+        sql: birthdate
+        type: time
+
+    measures:
+      - name: count
+        type: count
+
+      - name: total_salary
+        sql: salary
+        type: sum
+        format: currency
+
+      - name: avg_salary
+        sql: salary
+        type: avg
+        format: currency
+
+      - name: total_bonus
+        sql: bonus
+        type: sum
+        format: currency
