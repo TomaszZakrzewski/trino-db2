@@ -1,0 +1,39 @@
+cubes:
+  - name: employee_photo
+    # EMP_PHOTO holds one row per employee per format (bitmap, gif, xwd).
+    # Keeping only the GIF row makes this one row per employee, so the
+    # join from employee can be one_to_one without duplicating rows.
+    # The PICTURE column is a BLOB, which Cube cannot return as a dimension,
+    # so it is left out here; see picture_url below.
+    sql: >
+      SELECT EMPNO, PHOTO_FORMAT, LENGTH(PICTURE) AS PICTURE_BYTES
+      FROM DB2INST1.EMP_PHOTO
+      WHERE PHOTO_FORMAT = 'gif'
+
+    dimensions:
+      - name: empno
+        sql: EMPNO
+        type: string
+        primary_key: true
+        public: true
+
+      - name: photo_format
+        sql: PHOTO_FORMAT
+        type: string
+
+      - name: picture_bytes
+        sql: PICTURE_BYTES
+        type: number
+
+      # Link to the image, served by a small endpoint of your own
+      # (e.g. GET /photos/000130.gif reading EMP_PHOTO.PICTURE).
+      # Change the base URL to wherever you serve the images.
+      - name: picture_url
+        sql: "'http://localhost:8080/photos/' || TRIM({CUBE}.EMPNO) || '.gif'"
+        type: string
+        meta:
+          format: image
+
+    measures:
+      - name: count
+        type: count

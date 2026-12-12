@@ -8,5 +8,30 @@ target/
 .idea/
 *.iml
 .checkstyle
-# local secrets for docker compose
+
+# Secrets and credentials: never commit these
+# docker compose / local environment files (keep the template)
 .env
+.env.*
+!.env.example
+# Trino catalogs with real credentials; the committed db2.properties only reads env vars
+*.local.properties
+# TLS keys, certificates and Java key/trust stores (e.g. Db2 SSL connections)
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+*.arm
+*.kdb
+*.sth
+# Generic credential/secret files
+credentials*.json
+*secret*.json
+secrets/
+
+# Local Cube state (Cube Store data can cache query results)
+.cubestore/

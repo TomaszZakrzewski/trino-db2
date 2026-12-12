@@ -1,0 +1,29 @@
+views:
+  - name: employee_with_picture
+    cubes:
+      - join_path: employee
+        includes:
+          - empno
+          - first_name
+          - middle_initial
+          - last_name
+          - full_name
+          - work_dept
+          - phone_no
+          - job
+          - education_level
+          - sex
+          - hire_date
+          - birth_date
+          - salary
+          - count
+          - total_salary
+          - avg_salary
+          - total_bonus
+          - total_commission
+
+      - join_path: employee.employee_photo
+        includes:
+          - photo_format
+          - picture_bytes
+          - picture_url
